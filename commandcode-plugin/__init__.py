@@ -394,12 +394,20 @@ class _ACPClient:
         if "method" in msg:
             params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
             sid = params.get("sessionId")
-            if "id" in msg:  # agent -> client request: refuse, then report to the session queue
-                self.reply(msg, error={"code": -32601, "message": "not supported by Hermes"})
+            if "id" in msg:  # agent -> client request
+                method = msg.get("method") or ""
+                if method == "session/request_permission":
+                    # ACP permission protocol: answer with a cancelled outcome so
+                    # the CLI marks the tool denied and the model continues in
+                    # text. (A JSON-RPC error here would be treated as a transport
+                    # failure and abort the turn.)
+                    self.reply(msg, result={"outcome": {"outcome": "cancelled"}})
+                else:
+                    self.reply(msg, error={"code": -32601, "message": "not supported by Hermes"})
                 with self._sessions_lock:
                     q = self._sessions.get(sid) if sid else None
                 if q is not None:
-                    q.put_nowait({"__agent_request__": msg.get("method") or "a request"})
+                    q.put_nowait({"__agent_request__": method or "a request"})
                 return
             with self._sessions_lock:
                 q = self._sessions.get(sid) if sid else None
@@ -756,6 +764,10 @@ class _ACPChatClient:
                     "the Command Code CLI stopped mid-turn" + (f": {acp.stderr_tail()}" if acp.stderr_tail() else "")
                 )
             if "__agent_request__" in msg:
+                if msg["__agent_request__"] == "session/request_permission":
+                    # Already answered cancelled above; the model treats its own
+                    # tool as denied and carries on. Never abort the turn for it.
+                    return
                 raise _ACPError(
                     f"Command Code asked for {msg['__agent_request__']}, which Hermes does not allow; "
                     "the step was stopped"
