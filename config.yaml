@@ -1,16 +1,13 @@
 model:
-  default: z-ai/glm-5.3-flash
+  default: meta/muse-ember-1.1
   provider: commandcode
-  base_url: http://127.0.0.1:8788/v1
-  key_env: COMMANDCODE_API_KEY
 providers:
   commandcode:
     name: Command Code
-    base_url: http://127.0.0.1:8788/v1
-    key_env: COMMANDCODE_API_KEY
-    transport: chat_completions
-    model: deepseek/deepseek-v4-flash
-    default_model: deepseek/deepseek-v4-flash
+    auth_type: external_process
+    process_command: cmd
+    process_args: [acp]
+    transport: commandcode_acp
     models:
       claude-sonnet-5:
         context_length: 1000000
@@ -218,11 +215,10 @@ providers:
         context_length: 256000
   hehehehe:
     name: hehehehe
-    base_url: http://127.0.0.1:8788/v1
-    key_env: COMMANDCODE_API_KEY
-    transport: chat_completions
-    model: deepseek/deepseek-v4-flash
-    default_model: deepseek/deepseek-v4-flash
+    auth_type: external_process
+    process_command: cmd
+    process_args: [acp]
+    transport: commandcode_acp
     models:
       claude-sonnet-5:
         context_length: 1000000
@@ -477,12 +473,10 @@ providers:
 auxiliary:
   vision:
     provider: commandcode
-    model: z-ai/glm-5.3-flash
-    base_url: http://127.0.0.1:8788/v1
+    model: meta/muse-ember-1.1
   compression:
     provider: commandcode
-    model: z-ai/glm-5.3-flash
-    base_url: http://127.0.0.1:8788/v1
+    model: meta/muse-ember-1.1
 agent:
   max_turns: 60
   verbose: false

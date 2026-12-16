@@ -1,3 +1,5 @@
+> **Update (2026-12-17):** the `:8788` bridge no longer works on the Go plan (Command Code 403s non-harness API clients). Hermes now uses the official `cmd acp` harness via `commandcode-plugin/` — no bridge, no API key. The bridge file is kept for GOAT+ plans only.
+
 # Hermes Agent — Command Code Go bridge setup
 
 Personal setup for [Hermes Agent](https://github.com/NousResearch/hermes-agent)

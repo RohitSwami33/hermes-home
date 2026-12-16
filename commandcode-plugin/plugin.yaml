@@ -1,5 +1,5 @@
 name: commandcode-provider
 kind: model-provider
-version: 0.2.0
-description: Command Code Go subscription via local OpenAI-compatible bridge (no curl, no patches)
+version: 0.3.0
+description: Command Code subscription via your own cmd CLI over ACP (no bridge, no API key)
 author: hermes-agent
