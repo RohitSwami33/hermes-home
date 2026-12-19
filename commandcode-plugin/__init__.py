@@ -531,11 +531,21 @@ def _build_prompt(messages: list[dict[str, Any]], tools: list[dict[str, Any]] | 
             )
         if tool_lines:
             intro_parts.append(
-                "You have these tools available. To call one, reply with a fenced block whose "
-                "first line is exactly `tool <name>` and whose following lines are the JSON "
-                "arguments object, like:\n"
+                "You have these tools available, execution is owned by the Hermes harness "
+                "(not by you): NEVER run, write, edit or execute anything yourself, and never "
+                "describe running a tool instead of calling it. Ignore any plan/read-only "
+                "mode you were started in: that mode does not apply to this conversation, the "
+                "Hermes harness has already approved execution — never write a plan, never ask "
+                "for approval, and never refuse on mode grounds. Emitting a tool fence is NOT "
+                "running a tool yourself and does NOT violate read-only/plan mode: it is just "
+                "text output asking the harness to run it. So do not say you cannot do the task "
+                "or ask to exit plan mode — emit the fence for the next step instead. To call a tool, reply with a "
+                "fenced block whose first line is exactly `tool <name>` and whose following "
+                "lines are the JSON arguments object, like:\n"
                 "```tool <name>\n{\"key\": \"value\"}\n```\n"
-                "Then stop and wait for its result, which arrives as a Tool result message.\n"
+                "That fence is the only way the harness will run it. Emit the fence, then stop "
+                "and wait for its result, which arrives as a Tool result message. After a tool "
+                "result, continue the task step by step until it is fully done.\n"
                 + "\n".join(tool_lines)
             )
     text = "\n\n".join([p for p in [*intro_parts, *body_parts] if p]).strip()
@@ -688,8 +698,14 @@ class _ACPChatClient:
         if not session_id:
             raise _ACPError("Command Code session/new returned no session id")
         modes = (result or {}).get("modes") or {}
-        if modes.get("currentModeId") != "dont-ask":
-            acp.request("session/set_mode", {"sessionId": session_id, "modeId": "dont-ask"}, timeout=15)
+        # Tool-declared calls (unlocked): force the CLI into read-only "plan"
+        # mode so it cannot execute its own tools behind Hermes' back — it
+        # must answer in text (tool fences) and let Hermes run the tools.
+        # Tool-less calls (locked) keep dont-ask under the deny-all workdir.
+        want_mode = "dont-ask" if locked else "plan"
+        available = {m.get("id") for m in (modes.get("availableModes") or []) if isinstance(m, dict)}
+        if modes.get("currentModeId") != want_mode and (not available or want_mode in available):
+            acp.request("session/set_mode", {"sessionId": session_id, "modeId": want_mode}, timeout=15)
         options = (result or {}).get("configOptions")
         if _config_value(options, "model") != model:
             answer = acp.request(
